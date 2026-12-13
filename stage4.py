@@ -29,6 +29,7 @@ from storage.history import History, COLUMNS
 class Records(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
+        self.source = parent.archive
         self.setWindowTitle("历史追溯 · 双击单元格查看完整内容")
         self.resize(1100, 540)
         grid = QGridLayout(self)
@@ -55,7 +56,7 @@ class Records(QDialog):
         self.query()
 
     def query(self):
-        archive = self.parent().archive
+        archive = self.source
         self.rows = archive.rows(self.search.text().strip(),
                                  self.filter.currentText() if self.filter.currentIndex() else "")
         self.table.setRowCount(len(self.rows))
@@ -69,7 +70,7 @@ class Records(QDialog):
 
     def export(self):
         try:
-            path = self.parent().archive.export(self.rows)
+            path = self.source.export(self.rows)
             QMessageBox.information(self, "导出完成", str(path))
         except OSError as exc:
             QMessageBox.warning(self, "导出失败", str(exc))
@@ -123,10 +124,10 @@ class RecipeEditor(QDialog):
 
 
 class TracePanel(Workstation):
-    def __init__(self):
-        self.archive = History(DATA)
+    def __init__(self, root=DATA, batch=BATCH_SIZE):
+        self.archive = History(root)
         self.recipe = None
-        super().__init__(BATCH_SIZE)
+        super().__init__(batch)
         self.setWindowTitle(f"IVSI 04 · 故障诊断与质量追溯 · {PROTOCOL}")
         self.product = QLabel("等待配方")
         self.edit = QPushButton("产品配方")

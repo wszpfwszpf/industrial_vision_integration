@@ -13,6 +13,8 @@ from storage.history import History
 
 
 def diagnose(reason):
+    if reason.startswith("E"):
+        return reason
     for hint, code in [("缺图", "E103"), ("队列", "E104"), ("模拟断线", "E101"),
                        ("采集超时", "E102"), ("通信", "E201"), ("心跳", "E202"),
                        ("握手", "E203"), ("编号", "E204"), ("错配", "E204"),

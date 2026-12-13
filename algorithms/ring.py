@@ -11,6 +11,7 @@ class View:
     dark: int
     ok: bool
     image: object
+    metadata: dict | None = None
 
 
 def inspect(frame, scale, nominal, tolerance, limit, region=(.55, .92)):

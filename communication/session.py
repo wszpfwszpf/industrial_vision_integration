@@ -45,6 +45,11 @@ async def run(link, port, commands, stop, report, period=.05, delay=.25,
             elif action == "freeze" and online:
                 frozen = True
                 log("冻结心跳")
+            elif isinstance(action, tuple) and hasattr(station, "select"):
+                if online and plc.phase == "就绪" and not plc.remaining:
+                    station.select(*action)
+                else:
+                    log("当前任务未结束，案例未切换")
             elif isinstance(action, dict) and hasattr(station, "apply_recipe"):
                 if online and plc.phase == "就绪" and not plc.remaining:
                     try:
@@ -72,6 +77,8 @@ async def run(link, port, commands, stop, report, period=.05, delay=.25,
                     received = await asyncio.wait_for(
                         link.exchange(vision.reply(beat)), timeout)
                     reply = link.plc(request)
+                    if hasattr(station, "monitor"):
+                        station.monitor(received, reply)
                     if not online:
                         online = True
                         last_change = monotonic()
@@ -84,7 +91,10 @@ async def run(link, port, commands, stop, report, period=.05, delay=.25,
                         if now - last_change > timeout:
                             raise ValueError("心跳超时")
                         before = plc.phase
+                        previous_state = vision.state
                         vision.step(received, now)
+                        if previous_state == "Busy" and vision.state == "Done" and hasattr(station, "guide"):
+                            await station.guide()
                         # Reset must reach the vision side before accepting Ready.
                         if plc.reset and reply[5]:
                             pass
@@ -92,7 +102,10 @@ async def run(link, port, commands, stop, report, period=.05, delay=.25,
                             completed = plc.completed
                             plc.step(reply, log, getattr(station, "commit", None))
                             if station and plc.completed > completed:
-                                log(f"#{plc.number} 模拟分拣 · {'剔除' if reply[4] else '放行'}")
+                                if getattr(station, "case", "") == "引导":
+                                    log(f"#{plc.number} 引导完成，PLC 已确认")
+                                else:
+                                    log(f"#{plc.number} 模拟分拣 · {'剔除' if reply[4] else '放行'}")
                         if before != plc.phase or plc.phase == "就绪":
                             phase_since = now
                         elif now - phase_since > timeout + delay:

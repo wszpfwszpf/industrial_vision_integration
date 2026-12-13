@@ -77,12 +77,12 @@ class History:
                     v.image.save(target)
                     path = target.relative_to(self.root).as_posix()
                 details.append(dict(camera=v.camera, diameter_mm=round(v.diameter, 4),
-                                    dark_px=v.dark, ok=v.ok, image=path))
+                                    dark_px=v.dark, ok=v.ok, image=path, **(v.metadata or {})))
             with self.db:
                 self.db.execute("INSERT INTO history VALUES(?,?,?,?,?,?,?,?,?,?,?)", (
                     part, datetime.now().astimezone().isoformat(timespec="milliseconds"),
                     recipe["product"], recipe["version"], verdict, round(elapsed, 2),
-                    acq, proc, error, json.dumps(details), validate(recipe)))
+                    acq, proc, error, json.dumps(details, ensure_ascii=False), validate(recipe)))
         except (sqlite3.Error, OSError) as exc:
             for path in paths:
                 path.unlink(missing_ok=True)
@@ -90,7 +90,7 @@ class History:
 
     def rows(self, term="", verdict=""):
         return self.db.execute("""SELECT * FROM history
-            WHERE instr(part||' '||stamp||' '||product||' '||fault, ?)>0
+            WHERE instr(part||' '||stamp||' '||product||' '||fault||' '||views, ?)>0
             AND (?='' OR verdict=?) ORDER BY rowid DESC""", (term, verdict, verdict)).fetchall()
 
     def export(self, rows):

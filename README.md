@@ -1,5 +1,9 @@
 # IVSI · 工业机器视觉系统集成与自动化控制
 
+**综合入口** · 在 PyCharm 右键运行 stage5.py 或 main.py。沿用阶段四环境。
+
+[阶段五使用与 Windows 验收](docs/stage5.md) · [工程总结与测试记录](docs/summary.md)
+
 [阶段四运行与验收](docs/stage4.md) · 沿用阶段三环境，直接运行 stage4.py。
 
 [阶段三运行与验收](docs/stage3.md) · 在阶段二环境增加 NumPy 后直接运行 stage3.py。

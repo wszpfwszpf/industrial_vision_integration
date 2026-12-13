@@ -85,7 +85,7 @@ class Workstation(Panel):
             for i, v in enumerate(views):
                 raw = v.image.tobytes()
                 img = QImage(raw, *v.image.size, v.image.width*3, QImage.Format.Format_RGB888)
-                self.images[i].setPixmap(QPixmap.fromImage(img).scaledToWidth(245))
+                self.images[i].setPixmap(QPixmap.fromImage(img).scaledToWidth(getattr(self, "preview_width", 245)))
                 self.details[i].setText(f"#{v.part} {v.camera}  {v.diameter:.2f} mm  暗点 {v.dark}  "
                                         + ("OK" if v.ok else "NG"))
             super().display("log", f"#{views[0].part} 采集 {capture:.1f} ms · 检测 {process:.1f} ms")
