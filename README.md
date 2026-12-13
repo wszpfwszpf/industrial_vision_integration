@@ -1,4 +1,8 @@
-# IVSI · 阶段一 单相机采集
+# IVSI · 工业机器视觉系统集成与自动化控制
+
+[阶段二运行、验收与寄存器表](docs/stage2.md) · 在阶段一环境增加 pymodbus==3.11.4 后直接运行 stage2.py。
+
+## 阶段一 单相机采集
 
 Windows 64 位，建议 Python 3.11～3.13。在 PyCharm 打开仓库根目录，选择已有解释器，按 requirements.txt 的安装提示安装依赖。也可在 Python Packages 窗口安装 PySide6-Essentials、Pillow 和 pytest。已有完整 PySide6 时可直接使用其 Essentials 组件。
 
