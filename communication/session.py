@@ -6,8 +6,8 @@ from devices.virtual_plc import VirtualPLC, Vision
 
 
 async def run(link, port, commands, stop, report, period=.05, delay=.25,
-              timeout=1.5, outage=2):
-    plc, vision = VirtualPLC(), Vision(delay)
+              timeout=1.5, outage=2, station=None):
+    plc, vision = VirtualPLC(), station or Vision(delay)
     beat = blocked = 0
     previous = None
     last_change = phase_since = monotonic()
@@ -18,6 +18,8 @@ async def run(link, port, commands, stop, report, period=.05, delay=.25,
 
     def fault(reason):
         plc.abort()
+        if station:
+            station.abort()
         vision.state = "Error"
         log(f"报警 · {reason}，取消剩余任务，需复位")
 
@@ -45,6 +47,10 @@ async def run(link, port, commands, stop, report, period=.05, delay=.25,
                 log("冻结心跳")
             elif isinstance(action, int) and online and plc.phase == "就绪" and not plc.remaining:
                 plc.remaining = action
+            elif station and action in ("missing", "overflow") and online and plc.phase == "就绪" and not plc.remaining:
+                station.inject = action
+                plc.remaining = 1
+                log("异常测试 · " + action)
             elif action == "stop":
                 plc.remaining = 0
                 log("已停止派发，当前任务完成握手后结束")
@@ -75,7 +81,10 @@ async def run(link, port, commands, stop, report, period=.05, delay=.25,
                         if plc.reset and reply[5]:
                             pass
                         else:
+                            completed = plc.completed
                             plc.step(reply, log)
+                            if station and plc.completed > completed:
+                                log(f"#{plc.number} 模拟分拣 · {'剔除' if reply[4] else '放行'}")
                         if before != plc.phase or plc.phase == "就绪":
                             phase_since = now
                         elif now - phase_since > timeout + delay:

@@ -23,9 +23,9 @@ from communication.session import run
 class Panel(QWidget):
     update_received = Signal(str, object)
 
-    def __init__(self):
+    def __init__(self, batch=BATCH_SIZE, title=None, queue_size=0):
         super().__init__()
-        self.setWindowTitle(f"IVSI 02   /   虚拟 PLC     {PROTOCOL} · 127.0.0.1:{PORTS[PROTOCOL]}")
+        self.setWindowTitle(title or f"IVSI 02   /   虚拟 PLC     {PROTOCOL} · 127.0.0.1:{PORTS[PROTOCOL]}")
         self.resize(700, 420)
         layout = QGridLayout(self)
         self.status = QLabel("连接中")
@@ -36,21 +36,28 @@ class Panel(QWidget):
         layout.addWidget(self.status, 0, 0, 1, 3)
         layout.addWidget(self.stats, 1, 0, 1, 3)
         layout.addWidget(self.history, 4, 0, 1, 3)
-        self.commands = Queue()
+        self.commands = Queue(queue_size)
         self.stop = threading.Event()
         self.buttons = {}
         for i, (title, cmd) in enumerate([
-            ("单次任务", 1), (f"连续 {BATCH_SIZE} 次", BATCH_SIZE), ("停止派发", "stop"),
+            ("单次任务", 1), (f"连续 {batch} 次", batch), ("停止派发", "stop"),
             ("模拟断线", "cut"), ("冻结心跳", "freeze"), ("故障复位", "reset")
         ]):
             button = QPushButton(title)
             button.setEnabled(False)
-            button.clicked.connect(lambda checked=False, value=cmd: self.commands.put(value))
+            button.clicked.connect(lambda checked=False, value=cmd: self.submit(value))
             self.buttons[cmd] = button
             layout.addWidget(button, 2 + i // 3, i % 3)
         self.update_received.connect(self.display)
         self.worker = threading.Thread(target=self.work, daemon=True)
         self.worker.start()
+
+    def submit(self, value):
+        from queue import Full
+        try:
+            self.commands.put_nowait(value)
+        except Full:
+            self.history.appendPlainText("命令队列已满，操作未提交")
 
     def work(self):
         link = ModbusLink() if PROTOCOL == "Modbus TCP" else JsonLink()
