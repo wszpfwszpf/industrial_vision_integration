@@ -1,5 +1,7 @@
 # IVSI · 工业机器视觉系统集成与自动化控制
 
+[阶段四运行与验收](docs/stage4.md) · 沿用阶段三环境，直接运行 stage4.py。
+
 [阶段三运行与验收](docs/stage3.md) · 在阶段二环境增加 NumPy 后直接运行 stage3.py。
 
 [阶段二运行、验收与寄存器表](docs/stage2.md) · 在阶段一环境增加 pymodbus==3.11.4 后直接运行 stage2.py。

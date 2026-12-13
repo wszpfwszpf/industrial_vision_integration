@@ -13,7 +13,7 @@ class View:
     image: object
 
 
-def inspect(frame, scale, nominal, tolerance, limit):
+def inspect(frame, scale, nominal, tolerance, limit, region=(.55, .92)):
     gray = np.asarray(frame.image.convert("L"))
     mask = gray > 110
     rows = np.flatnonzero(mask.any(axis=1))
@@ -33,7 +33,9 @@ def inspect(frame, scale, nominal, tolerance, limit):
     cx, cy = origin + span * np.array([a, b])
     yy, xx = np.ogrid[:gray.shape[0], :gray.shape[1]]
     d2 = (xx-cx)**2 + (yy-cy)**2
-    roi = (d2 > (.55*radius)**2) & (d2 < (.92*radius)**2)
+    roi = (d2 > (region[0]*radius)**2) & (d2 < (region[1]*radius)**2)
+    if not roi.any():
+        raise ValueError("检测区域为空")
     dark = int(np.count_nonzero((gray < 90) & roi))
     diameter = float(2*radius*scale)
     ok = abs(diameter-nominal) <= tolerance and dark < limit

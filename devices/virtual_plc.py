@@ -16,7 +16,7 @@ class VirtualPLC:
     def request(self, beat):
         return [self.number, self.trigger, self.ack, self.reset, beat]
 
-    def step(self, reply, log):
+    def step(self, reply, log, commit=None):
         ready, busy, done, ok, ng, error, result_id, _ = reply
         if self.phase == "待复位":
             return
@@ -32,6 +32,8 @@ class VirtualPLC:
                     or self.phase not in ("检测中", "确认")):
                 raise ValueError("结果错配或握手顺序错误")
             if not self.ack:
+                if commit:
+                    commit(result_id, ok)
                 self.completed += 1
                 self.ng += ng
                 self.ack = 1

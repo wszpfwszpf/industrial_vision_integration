@@ -1,0 +1,13 @@
+{
+  "product": "R11",
+  "version": 1,
+  "cameras": [[10000, 0], [9500, 0], [10500, 0], [9000, 1]],
+  "mm_per_px": 0.05,
+  "nominal_mm": 11.0,
+  "tolerance_mm": 0.2,
+  "dark_limit": 60,
+  "roi": [0.55, 0.92],
+  "save": "ALL",
+  "model": null,
+  "calibration": null
+}

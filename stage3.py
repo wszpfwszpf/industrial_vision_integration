@@ -29,8 +29,8 @@ OUTPUT = Path(__file__).resolve().parent / "outputs"
 
 
 class Workstation(Panel):
-    def __init__(self):
-        super().__init__(BATCH_SIZE, f"IVSI 03   /   四相机自动分拣   ·   {PROTOCOL}", 8)
+    def __init__(self, batch=BATCH_SIZE):
+        super().__init__(batch, f"IVSI 03   /   四相机自动分拣   ·   {PROTOCOL}", 8)
         self.resize(860, 760)
         grid = self.layout()
         grid.removeWidget(self.history)

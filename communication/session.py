@@ -19,7 +19,7 @@ async def run(link, port, commands, stop, report, period=.05, delay=.25,
     def fault(reason):
         plc.abort()
         if station:
-            station.abort()
+            station.abort(reason)
         vision.state = "Error"
         log(f"报警 · {reason}，取消剩余任务，需复位")
 
@@ -45,9 +45,17 @@ async def run(link, port, commands, stop, report, period=.05, delay=.25,
             elif action == "freeze" and online:
                 frozen = True
                 log("冻结心跳")
+            elif isinstance(action, dict) and hasattr(station, "apply_recipe"):
+                if online and plc.phase == "就绪" and not plc.remaining:
+                    try:
+                        station.apply_recipe(action)
+                    except ValueError as exc:
+                        fault(str(exc))
+                else:
+                    log("配方未切换，请等待就绪")
             elif isinstance(action, int) and online and plc.phase == "就绪" and not plc.remaining:
                 plc.remaining = action
-            elif station and action in ("missing", "overflow") and online and plc.phase == "就绪" and not plc.remaining:
+            elif station and action in station.injections and online and plc.phase == "就绪" and not plc.remaining:
                 station.inject = action
                 plc.remaining = 1
                 log("异常测试 · " + action)
@@ -82,7 +90,7 @@ async def run(link, port, commands, stop, report, period=.05, delay=.25,
                             pass
                         else:
                             completed = plc.completed
-                            plc.step(reply, log)
+                            plc.step(reply, log, getattr(station, "commit", None))
                             if station and plc.completed > completed:
                                 log(f"#{plc.number} 模拟分拣 · {'剔除' if reply[4] else '放行'}")
                         if before != plc.phase or plc.phase == "就绪":

@@ -29,6 +29,8 @@ def samples(root, index):
 
 class Station(Vision):
     """Communication loop owns handshake. Worker owns all camera operations."""
+    injections = ("missing", "overflow")
+
     def __init__(self, root, settings, limits, report, capacity=4):
         super().__init__(0)
         if len(settings) != 4 or capacity < 4:
@@ -102,11 +104,13 @@ class Station(Vision):
             self.phase("PROCESSING")
             start = monotonic()
             try:
-                views = [inspect(f, *self.limits) for f in sorted(batch, key=lambda f: f.camera_id)]
+                views = [self.inspect_view(f, *self.limits) for f in sorted(batch, key=lambda f: f.camera_id)]
                 answer = views, elapsed, (monotonic()-start)*1000
             except Exception as exc:
                 answer = str(exc) or type(exc).__name__
             self.publish(generation, number, answer)
+
+    inspect_view = staticmethod(inspect)
 
     def capture(self, number, fault):
         start = monotonic()
@@ -117,6 +121,11 @@ class Station(Vision):
             # Select the same simulated part on all views, including after abort.
             cam.number = number - 1
             cam.trigger()
+            if cam.camera_id == "CAM-1":
+                if fault == "timeout":
+                    cam.simulate_timeout()
+                elif fault == "camera":
+                    cam.simulate_disconnect()
         pending = list(self.cameras)
         while pending:
             for cam in pending.copy():
@@ -150,7 +159,7 @@ class Station(Vision):
             words[3:5] = [int(ok), int(not ok)]
         return words
 
-    def abort(self):
+    def abort(self, reason=""):
         self.generation += 1
         self.inject = self.result = None
         self.phase("ERROR")
